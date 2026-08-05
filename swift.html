@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Swift Ease Solutions — Ease your day, we handle the rest.</title>
+<meta name="description" content="Personal shopping, cleaning, interior design, deliveries and laundry — one concierge team in Rayfield, Jos handling the errands so your day stays yours." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Archivo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+/* ============================================================
+   TOKENS
+   ============================================================ */
+:root{
+  --ink:        #0e0c08;
+  --panel:      #17140d;
+  --panel-2:    #1e1a11;
+  --brass:      #c7a050;
+  --brass-light:#e8cd8a;
+  --brass-dim:  #9c7f3d;
+  --cream:      #f4efe2;
+  --stone:      #9a8f79;
+  --stone-dim:  #6c6250;
+  --hairline:   rgba(199,160,80,0.20);
+  --hairline-strong: rgba(199,160,80,0.38);
+
+  --display: 'Fraunces', serif;
+  --body: 'Archivo', sans-serif;
+  --mono: 'IBM Plex Mono', monospace;
+
+  --ease: cubic-bezier(.22,.9,.28,1);
+  --container: 1180px;
+}
+
+*,*::before,*::after{ margin:0; padding:0; box-sizing:border-box; }
+html{ scroll-behavior:smooth; -webkit-font-smoothing:antialiased; }
+body{
+  background:var(--ink);
+  color:var(--cream);
+  font-family:var(--body);
+  line-height:1.6;
+  overflow-x:hidden;
+}
+a{ color:inherit; text-decoration:none; }
+img{ max-width:100%; display:block; }
+ul{ list-style:none; }
+button{ font:inherit; background:none; border:none; cursor:pointer; color:inherit; }
+
+::selection{ background:var(--brass); color:var(--ink); }
+
+::-webkit-scrollbar{ width:8px; }
+::-webkit-scrollbar-track{ background:var(--ink); }
+::-webkit-scrollbar-thumb{ background:var(--brass-dim); border-radius:8px; }
+
+:focus-visible{ outline:2px solid var(--brass-light); outline-offset:3px; }
+
+.container{
+  max-width:var(--container);
+  margin:0 auto;
+  padding:0 32px;
+}
+
+/* subtle paper grain — no orbs, no glass */
+.grain{
+  position:fixed; inset:0; z-index:2; pointer-events:none;
+  opacity:.05; mix-blend-mode:overlay;
+}
+
+/* ============================================================
+   TYPE UTILITIES
+   ============================================================ */
+.eyebrow{
+  font-family:var(--mono);
+  font-size:.72rem;
+  letter-spacing:.22em;
+  text-transform:uppercase;
+  color:var(--brass);
+  display:flex; align-items:center; gap:10px;
+}
+.eyebrow::before{
+  content:'';
+  width:20px; height:1px;
+  background:var(--brass);
+  display:inline-block;
+}
+.section-title{
+  font-family:var(--display);
+  font-weight:600;
+  font-size:clamp(2rem, 4vw, 3rem);
+  letter-spacing:-0.01em;
+  line-height:1.1;
+  margin-top:18px;
+  max-width:16ch;
+}
+.section-sub{
+  font-size:1.02rem;
+  color:var(--stone);
+  max-width:46ch;
+  margin-top:18px;
+}
+.section-head{ margin-bottom:64px; }
+
+.btn{
+  display:inline-flex; align-items:center; gap:10px;
+  font-family:var(--mono);
+  font-size:.78rem;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  padding:15px 26px;
+  border-radius:2px;
+  transition:transform .35s var(--ease), background .35s var(--ease), color .35s var(--ease), border-color .35s var(--ease);
+}
+.btn-primary{
+  background:var(--brass);
+  color:var(--ink);
+  font-weight:600;
+}
+.btn-primary:hover{ background:var(--brass-light); transform:translateY(-2px); }
+.btn-ghost{
+  border:1px solid var(--hairline-strong);
+  color:var(--cream);
+}
+.btn-ghost:hover{ border-color:var(--brass); color:var(--brass-light); transform:translateY(-2px); }
+.btn svg{ width:15px; height:15px; }
+
+/* reveal-on-scroll */
+.reveal{ opacity:0; transform:translateY(22px); transition:opacity .8s var(--ease), transform .8s var(--ease); }
+.reveal.visible{ opacity:1; transform:translateY(0); }
+
+@media (prefers-reduced-motion: reduce){
+  *{ animation-duration:.001s !important; animation-iteration-count:1 !important; transition-duration:.001s !important; scroll-behavior:auto !important; }
+}
+
+/* ============================================================
+   NAV
+   ============================================================ */
+.navbar{
+  position:fixed; top:0; left:0; right:0; z-index:100;
+  padding:22px 0;
+  transition:padding .4s var(--ease), background .4s var(--ease), border-color .4s var(--ease);
+  border-bottom:1px solid transparent;
+}
+.navbar.scrolled{
+  padding:14px 0;
+  background:rgba(14,12,8,.92);
+  backdrop-filter:blur(10px);
+  border-bottom-color:var(--hairline);
+}
+.navbar .container{ display:flex; align-items:center; justify-content:space-between; }
+
+.brand{ display:flex; align-items:center; gap:12px; }
+.brand-mark{ width:34px; height:34px; flex-shrink:0; }
+.brand-word{ display:flex; flex-direction:column; line-height:1; }
+.brand-word b{ font-family:var(--display); font-size:1.18rem; font-weight:600; letter-spacing:-0.01em; }
+.brand-word small{ font-family:var(--mono); font-size:.58rem; letter-spacing:.32em; color:var(--brass); margin-top:4px; }
+
+.nav-links{ display:flex; align-items:center; gap:40px; }
+.nav-links a{
+  font-family:var(--mono); font-size:.75rem; letter-spacing:.1em; text-transform:uppercase;
+  color:var(--stone); position:relative; padding-bottom:4px;
+  transition:color .3s var(--ease);
+}
+.nav-links a::after{
+  content:''; position:absolute; left:0; bottom:0; width:0; height:1px; background:var(--brass);
+  transition:width .35s var(--ease);
+}
+.nav-links a:hover{ color:var(--cream); }
+.nav-links a:hover::after{ width:100%; }
+
+.nav-cta{
+  display:flex; align-items:center; gap:8px;
+  font-family:var(--mono); font-size:.75rem; letter-spacing:.06em;
+  border:1px solid var(--hairline-strong);
+  padding:10px 18px; border-radius:2px;
+  transition:border-color .3s var(--ease), color .3s var(--ease);
+}
+.nav-cta:hover{ border-color:var(--brass); color:var(--brass-light); }
+.nav-cta svg{ width:13px; height:13px; }
+
+.nav-toggle{ display:none; flex-direction:column; gap:5px; width:26px; }
+.nav-toggle span{ height:1px; background:var(--cream); transition:transform .3s var(--ease), opacity .3s var(--ease); }
+.nav-toggle.active span:nth-child(1){ transform:translateY(6px) rotate(45deg); }
+.nav-toggle.active span:nth-child(2){ opacity:0; }
+.nav-toggle.active span:nth-child(3){ transform:translateY(-6px) rotate(-45deg); }
+
+/* ============================================================
+   HERO
+   ============================================================ */
+.hero{
+  position:relative;
+  padding:190px 0 120px;
+  border-bottom:1px solid var(--hairline);
+}
+.hero .container{
+  display:grid;
+  grid-template-columns:1.05fr .95fr;
+  gap:40px;
+  align-items:center;
+}
+.hero-eyebrow{ margin-bottom:26px; }
+.hero h1{
+  font-family:var(--display);
+  font-weight:600;
+  font-size:clamp(2.6rem, 5.4vw, 4.4rem);
+  line-height:1.04;
+  letter-spacing:-0.015em;
+}
+.hero h1 em{
+  font-style:italic;
+  font-weight:400;
+  color:var(--brass-light);
+  display:block;
+}
+.hero p.lede{
+  margin-top:26px;
+  font-size:1.08rem;
+  color:var(--stone);
+  max-width:46ch;
+}
+.hero-actions{ display:flex; align-items:center; gap:18px; margin-top:38px; flex-wrap:wrap; }
+.hero-proof{
+  margin-top:34px;
+  font-family:var(--mono); font-size:.72rem; letter-spacing:.1em; text-transform:uppercase;
+  color:var(--stone-dim);
+  display:flex; align-items:center; gap:10px;
+}
+.hero-proof .dot{ width:6px; height:6px; border-radius:50%; background:var(--brass); box-shadow:0 0 0 3px rgba(199,160,80,.18); }
+
+/* signature: tilted ticket stack */
+.ticket-stack{
+  position:relative;
+  height:460px;
+}
+.ticket{
+  position:absolute;
+  width:230px;
+  background:var(--panel);
+  border:1px solid var(--hairline-strong);
+  border-radius:3px;
+  padding:22px 20px;
+  box-shadow:0 24px 50px -18px rgba(0,0,0,.7);
+  transition:transform .5s var(--ease);
+}
+.ticket .t-num{ font-family:var(--mono); font-size:.62rem; color:var(--brass); letter-spacing:.16em; }
+.ticket .t-icon{ width:30px; height:30px; margin:16px 0 12px; color:var(--brass-light); }
+.ticket .t-icon svg{ width:100%; height:100%; }
+.ticket .t-label{ font-family:var(--display); font-size:1.05rem; font-weight:500; }
+.ticket .t-tag{ margin-top:10px; font-family:var(--mono); font-size:.6rem; letter-spacing:.1em; color:var(--stone-dim); text-transform:uppercase; }
+
+.ticket--1{ top:0;   left:10%;  transform:rotate(-7deg); z-index:3; }
+.ticket--2{ top:70px; left:34%; transform:rotate(4deg);  z-index:2; }
+.ticket--3{ top:150px; left:4%; transform:rotate(-2deg); z-index:1; opacity:.85; }
+.ticket:hover{ transform:rotate(0deg) translateY(-6px); z-index:5; }
+
+/* ============================================================
+   MARQUEE
+   ============================================================ */
+.marquee{
+  border-bottom:1px solid var(--hairline);
+  background:var(--panel);
+  overflow:hidden;
+  padding:16px 0;
+}
+.marquee-track{
+  display:flex;
+  width:max-content;
+  animation:marquee 32s linear infinite;
+}
+.marquee span{
+  font-family:var(--mono);
+  font-size:.78rem;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  color:var(--stone);
+  padding:0 28px;
+  white-space:nowrap;
+  display:flex; align-items:center; gap:28px;
+}
+.marquee span::after{ content:'◆'; color:var(--brass); font-size:.6rem; }
+@keyframes marquee{ from{ transform:translateX(0); } to{ transform:translateX(-50%); } }
+
+/* ============================================================
+   SERVICES — dispatch board
+   ============================================================ */
+.services{ padding:140px 0; border-bottom:1px solid var(--hairline); }
+
+.board{ border-top:1px solid var(--hairline-strong); }
+.board-head{
+  display:grid;
+  grid-template-columns:64px 1fr 140px;
+  gap:24px;
+  padding:14px 0;
+  font-family:var(--mono);
+  font-size:.66rem;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  color:var(--stone-dim);
+  border-bottom:1px solid var(--hairline);
+}
+.board-row{
+  display:grid;
+  grid-template-columns:64px 1fr 140px;
+  gap:24px;
+  align-items:center;
+  padding:32px 0;
+  border-bottom:1px solid var(--hairline);
+  transition:background .4s var(--ease);
+}
+.board-row:hover{ background:rgba(199,160,80,.035); }
+.row-index{ font-family:var(--mono); font-size:.85rem; color:var(--brass); }
+.row-main{ display:flex; align-items:flex-start; gap:20px; }
+.row-icon{ width:34px; height:34px; flex-shrink:0; color:var(--brass-light); margin-top:2px; }
+.row-icon svg{ width:100%; height:100%; }
+.row-text h3{ font-family:var(--display); font-size:1.4rem; font-weight:600; }
+.row-text p{ margin-top:8px; color:var(--stone); max-width:56ch; font-size:.98rem; }
+
+.status-flap{ perspective:500px; width:120px; height:36px; margin-left:auto; }
+.status-flap-inner{
+  position:relative; width:100%; height:100%;
+  transform-style:preserve-3d;
+  transition:transform .8s var(--ease);
+}
+.status-flap.is-flipped .status-flap-inner{ transform:rotateX(180deg); }
+.flap-face{
+  position:absolute; inset:0;
+  display:flex; align-items:center; justify-content:center;
+  border:1px solid var(--hairline-strong);
+  border-radius:3px;
+  font-family:var(--mono); font-size:.66rem; letter-spacing:.12em;
+  backface-visibility:hidden;
+}
+.flap-front{ background:var(--panel-2); color:var(--stone-dim); }
+.flap-back{ background:var(--brass); color:var(--ink); font-weight:600; transform:rotateX(180deg); }
+
+/* ============================================================
+   WHY US
+   ============================================================ */
+.why{ padding:140px 0; border-bottom:1px solid var(--hairline); }
+.why-grid{
+  display:grid;
+  grid-template-columns:repeat(3, 1fr);
+  gap:0;
+  border-top:1px solid var(--hairline-strong);
+  border-left:1px solid var(--hairline);
+}
+.why-item{
+  padding:44px 36px;
+  border-right:1px solid var(--hairline);
+  border-bottom:1px solid var(--hairline);
+}
+.why-mark{ width:26px; height:26px; color:var(--brass); margin-bottom:22px; }
+.why-mark svg{ width:100%; height:100%; }
+.why-item h4{ font-family:var(--display); font-size:1.2rem; font-weight:600; }
+.why-item p{ margin-top:12px; color:var(--stone); font-size:.94rem; }
+
+/* ============================================================
+   CONTACT
+   ============================================================ */
+.contact{ padding:140px 0; }
+.contact-grid{
+  display:grid;
+  grid-template-columns:1.15fr .85fr;
+  gap:60px;
+  margin-top:56px;
+}
+.contact-line{
+  display:flex; align-items:flex-start; gap:18px;
+  padding:26px 0;
+  border-top:1px solid var(--hairline);
+}
+.contact-line:last-of-type{ border-bottom:1px solid var(--hairline); }
+.c-icon{ width:22px; height:22px; color:var(--brass); margin-top:4px; flex-shrink:0; }
+.c-icon svg{ width:100%; height:100%; }
+.c-body b{
+  display:block; font-family:var(--display); font-size:1.35rem; font-weight:600; letter-spacing:.01em;
+}
+.c-body a{ transition:color .3s var(--ease); }
+.c-body a:hover{ color:var(--brass-light); }
+.c-body small{ display:block; margin-top:4px; font-family:var(--mono); font-size:.7rem; letter-spacing:.08em; text-transform:uppercase; color:var(--stone-dim); }
+
+.contact-card{
+  background:var(--panel);
+  border:1px solid var(--hairline-strong);
+  padding:44px 38px;
+  height:fit-content;
+}
+.contact-card .eyebrow{ margin-bottom:20px; }
+.contact-card h3{ font-family:var(--display); font-size:1.6rem; font-weight:600; line-height:1.2; }
+.contact-card p{ margin-top:14px; color:var(--stone); font-size:.94rem; }
+.contact-card .btn{ width:100%; justify-content:center; margin-top:28px; }
+.contact-card .btn + .btn{ margin-top:12px; }
+
+/* ============================================================
+   FOOTER
+   ============================================================ */
+.footer{ border-top:1px solid var(--hairline); padding:70px 0 34px; }
+.footer-top{
+  display:grid;
+  grid-template-columns:1.4fr 1fr 1fr;
+  gap:40px;
+  padding-bottom:50px;
+}
+.footer-brand .brand{ margin-bottom:18px; }
+.footer-brand p{ color:var(--stone); max-width:34ch; font-size:.92rem; }
+.footer-col h5{
+  font-family:var(--mono); font-size:.66rem; letter-spacing:.16em; text-transform:uppercase;
+  color:var(--stone-dim); margin-bottom:18px;
+}
+.footer-col a, .footer-col span{
+  display:block; color:var(--stone); font-size:.9rem; margin-bottom:12px;
+  transition:color .3s var(--ease);
+}
+.footer-col a:hover{ color:var(--brass-light); }
+.footer-bottom{
+  display:flex; align-items:center; justify-content:space-between;
+  padding-top:28px; border-top:1px solid var(--hairline);
+  font-family:var(--mono); font-size:.72rem; color:var(--stone-dim); letter-spacing:.04em;
+}
+.footer-socials{ display:flex; gap:20px; }
+.footer-socials a{ color:var(--stone-dim); transition:color .3s var(--ease); }
+.footer-socials a:hover{ color:var(--brass-light); }
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width:960px){
+  .hero .container{ grid-template-columns:1fr; }
+  .ticket-stack{ height:320px; margin-top:40px; }
+  .why-grid{ grid-template-columns:1fr; }
+  .contact-grid{ grid-template-columns:1fr; }
+  .footer-top{ grid-template-columns:1fr; gap:34px; }
+}
+
+@media (max-width:760px){
+  .nav-links{
+    position:fixed; top:0; right:0; height:100vh; width:78vw; max-width:340px;
+    background:var(--panel);
+    flex-direction:column; align-items:flex-start; justify-content:center;
+    gap:30px; padding:0 40px;
+    transform:translateX(100%);
+    transition:transform .5s var(--ease);
+    border-left:1px solid var(--hairline-strong);
+  }
+  .nav-links.open{ transform:translateX(0); }
+  .nav-links a{ font-size:1rem; }
+  .nav-cta{ display:none; }
+  .nav-links .nav-cta-mobile{ display:inline-flex; }
+  .nav-toggle{ display:flex; }
+
+  .board-head{ display:none; }
+  .board-row{ grid-template-columns:1fr; gap:16px; }
+  .status-flap{ margin-left:0; }
+  .row-index{ display:none; }
+
+  .container{ padding:0 22px; }
+  .hero{ padding:150px 0 80px; }
+}
+</style>
+</head>
+<body>
+
+<svg class="grain" aria-hidden="true">
+  <filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/></filter>
+  <rect width="100%" height="100%" filter="url(#noise)"/>
+</svg>
+
+<!-- ============ NAV ============ -->
+<header class="navbar" id="navbar">
+  <div class="container">
+    <a href="#top" class="brand">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+        <defs>
+          <linearGradient id="brassGrad" x1="0" y1="0" x2="40" y2="40">
+            <stop offset="0" stop-color="#e8cd8a"/>
+            <stop offset="1" stop-color="#c7a050"/>
+          </linearGradient>
+        </defs>
+        <path d="M8 13c0-4.4 4.4-6.6 11-6.6s11 3 11 7.4-4.4 6.6-11 6.6" stroke="url(#brassGrad)" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M32 27c0 4.4-4.4 6.6-11 6.6S10 30.6 10 26.2s4.4-6.6 11-6.6" stroke="url(#brassGrad)" stroke-width="3" fill="none" stroke-linecap="round"/>
+      </svg>
+      <span class="brand-word"><b>Swift Ease</b><small>SOLUTIONS</small></span>
+    </a>
+
+    <nav class="nav-links" id="navLinks">
+      <a href="#services">Services</a>
+      <a href="#why">Why Us</a>
+      <a href="#contact">Contact</a>
+      <a href="tel:+2347032474543" class="nav-cta nav-cta-mobile">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6.5 3h3l2 5-2.5 1.5a11 11 0 0 0 5.5 5.5L16 12.5l5 2v3a2 2 0 0 1-2 2C10.5 19.5 4.5 13.5 4.5 5a2 2 0 0 1 2-2Z"/></svg>
+        0703 247 4543
+      </a>
+    </nav>
+
+    <a href="tel:+2347032474543" class="nav-cta">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6.5 3h3l2 5-2.5 1.5a11 11 0 0 0 5.5 5.5L16 12.5l5 2v3a2 2 0 0 1-2 2C10.5 19.5 4.5 13.5 4.5 5a2 2 0 0 1 2-2Z"/></svg>
+      0703 247 4543
+    </a>
+
+    <button class="nav-toggle" id="navToggle" aria-label="Toggle menu">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</header>
+
+<!-- ============ HERO ============ -->
+<section class="hero" id="top">
+  <div class="container">
+    <div>
+      <p class="eyebrow hero-eyebrow reveal">Concierge Services · Rayfield, Jos</p>
+      <h1 class="reveal">Ease your day.<em>We handle the rest.</em></h1>
+      <p class="lede reveal">Groceries picked. Rooms cleaned. Parcels delivered. Laundry done. Whatever's sitting on today's list, Swift Ease clears it — so your time stays yours.</p>
+      <div class="hero-actions reveal">
+        <a href="tel:+2347032474543" class="btn btn-primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6.5 3h3l2 5-2.5 1.5a11 11 0 0 0 5.5 5.5L16 12.5l5 2v3a2 2 0 0 1-2 2C10.5 19.5 4.5 13.5 4.5 5a2 2 0 0 1 2-2Z"/></svg>
+          Call now
+        </a>
+        <a href="#services" class="btn btn-ghost">See what we handle ↓</a>
+      </div>
+      <p class="hero-proof reveal"><span class="dot"></span>Two lines open — 0703 247 4543 / 0913 351 9898</p>
+    </div>
+
+    <div class="ticket-stack reveal">
+      <div class="ticket ticket--1">
+        <span class="t-num">01 / 05</span>
+        <span class="t-icon">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 16v-4a10 10 0 0 1 20 0v4"/><rect x="8" y="16" width="32" height="26" rx="3"/></svg>
+        </span>
+        <div class="t-label">Personal Shopper</div>
+        <div class="t-tag">Picked &amp; delivered</div>
+      </div>
+      <div class="ticket ticket--2">
+        <span class="t-num">02 / 05</span>
+        <span class="t-icon">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="16" y="18" width="14" height="24" rx="3"/><path d="M20 18v-5h6v5"/><path d="M26 11h7l4 4-4 4h-7"/></svg>
+        </span>
+        <div class="t-label">Cleaning</div>
+        <div class="t-tag">Deep &amp; routine</div>
+      </div>
+      <div class="ticket ticket--3">
+        <span class="t-num">05 / 05</span>
+        <span class="t-icon">
+          <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M18 10 24 6 30 10 38 16 34 22 30 19 30 42 18 42 18 19 14 22 10 16Z"/></svg>
+        </span>
+        <div class="t-label">Laundry</div>
+        <div class="t-tag">Pickup included</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ MARQUEE ============ -->
+<div class="marquee" aria-hidden="true">
+  <div class="marquee-track">
+    <span>Personal Shopping</span><span>Cleaning Services</span><span>Interior &amp; Design</span><span>Deliveries</span><span>Laundry</span>
+    <span>Personal Shopping</span><span>Cleaning Services</span><span>Interior &amp; Design</span><span>Deliveries</span><span>Laundry</span>
+  </div>
+</div>
+
+<!-- ============ SERVICES ============ -->
+<section class="services" id="services">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow reveal">What We Handle</p>
+      <h2 class="section-title reveal">Five things off your list, today.</h2>
+      <p class="section-sub reveal">One call. Five services covered — from the market run to the last fold of laundry.</p>
+    </div>
+
+    <div class="board">
+      <div class="board-head">
+        <span>No.</span><span>Service</span><span>Status</span>
+      </div>
+
+      <!-- Row 1 -->
+      <div class="board-row reveal" data-flap>
+        <span class="row-index">01</span>
+        <div class="row-main">
+          <span class="row-icon">
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 16v-4a10 10 0 0 1 20 0v4"/><rect x="8" y="16" width="32" height="26" rx="3"/></svg>
+          </span>
+          <div class="row-text">
+            <h3>Personal Shopper</h3>
+            <p>We shop smartly so you don't have to. Groceries, gifts and curated buys — picked right and brought to your door.</p>
+          </div>
+        </div>
+        <div class="status-flap">
+          <div class="status-flap-inner">
+            <span class="flap-face flap-front">Pending</span>
+            <span class="flap-face flap-back">Handled</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 2 -->
+      <div class="board-row reveal" data-flap>
+        <span class="row-index">02</span>
+        <div class="row-main">
+          <span class="row-icon">
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="16" y="18" width="14" height="24" rx="3"/><path d="M20 18v-5h6v5"/><path d="M26 11h7l4 4-4 4h-7"/></svg>
+          </span>
+          <div class="row-text">
+            <h3>Cleaning Services</h3>
+            <p>Spotless spaces, healthier living. Deep cleans and routine care for homes and offices, handled with the same attention every time.</p>
+          </div>
+        </div>
+        <div class="status-flap">
+          <div class="status-flap-inner">
+            <span class="flap-face flap-front">Pending</span>
+            <span class="flap-face flap-back">Handled</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 3 -->
+      <div class="board-row reveal" data-flap>
+        <span class="row-index">03</span>
+        <div class="row-main">
+          <span class="row-icon">
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 20h20l-4 14H18Z"/><line x1="24" y1="20" x2="24" y2="8"/><line x1="16" y1="34" x2="32" y2="34"/></svg>
+          </span>
+          <div class="row-text">
+            <h3>Interior &amp; Design</h3>
+            <p>Beautiful spaces, expertly designed for you — from a single room refresh to a full makeover, start to finish.</p>
+          </div>
+        </div>
+        <div class="status-flap">
+          <div class="status-flap-inner">
+            <span class="flap-face flap-front">Pending</span>
+            <span class="flap-face flap-back">Handled</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 4 -->
+      <div class="board-row reveal" data-flap>
+        <span class="row-index">04</span>
+        <div class="row-main">
+          <span class="row-icon">
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="16" width="22" height="16" rx="2"/><path d="M26 22h10l6 6v4H26z"/><circle cx="14" cy="38" r="3"/><circle cx="34" cy="38" r="3"/></svg>
+          </span>
+          <div class="row-text">
+            <h3>Deliveries</h3>
+            <p>Fast, safe and reliable — packages, parcels and errands, handled door to door across Jos and beyond.</p>
+          </div>
+        </div>
+        <div class="status-flap">
+          <div class="status-flap-inner">
+            <span class="flap-face flap-front">Pending</span>
+            <span class="flap-face flap-back">Handled</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row 5 -->
+      <div class="board-row reveal" data-flap>
+        <span class="row-index">05</span>
+        <div class="row-main">
+          <span class="row-icon">
+            <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M18 10 24 6 30 10 38 16 34 22 30 19 30 42 18 42 18 19 14 22 10 16Z"/></svg>
+          </span>
+          <div class="row-text">
+            <h3>Laundry</h3>
+            <p>Fresh, clean and neatly handled with care — pickup and delivery included, so it never sits on your list.</p>
+          </div>
+        </div>
+        <div class="status-flap">
+          <div class="status-flap-inner">
+            <span class="flap-face flap-front">Pending</span>
+            <span class="flap-face flap-back">Handled</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ WHY US ============ -->
+<section class="why" id="why">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow reveal">Why Swift Ease</p>
+      <h2 class="section-title reveal">Built around your time, not ours.</h2>
+    </div>
+
+    <div class="why-grid reveal">
+      <div class="why-item">
+        <span class="why-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.3 2.3L16 9.7"/></svg></span>
+        <h4>One call, whole list</h4>
+        <p>No juggling five different providers. One team covers shopping, cleaning, design, delivery and laundry.</p>
+      </div>
+      <div class="why-item">
+        <span class="why-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.3 2.3L16 9.7"/></svg></span>
+        <h4>Always reachable</h4>
+        <p>Two lines open for whenever the day gets away from you — call and we're on it.</p>
+      </div>
+      <div class="why-item">
+        <span class="why-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.3 2.3L16 9.7"/></svg></span>
+        <h4>Care in the detail</h4>
+        <p>Not just done — done the way you'd want it done yourself, every time.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CONTACT ============ -->
+<section class="contact" id="contact">
+  <div class="container">
+    <p class="eyebrow reveal">Get In Touch</p>
+    <h2 class="section-title reveal">Let's ease your day.</h2>
+    <p class="section-sub reveal">Call, WhatsApp, or stop by — we're ready when you are.</p>
+
+    <div class="contact-grid">
+      <div class="reveal">
+        <div class="contact-line">
+          <span class="c-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6.5 3h3l2 5-2.5 1.5a11 11 0 0 0 5.5 5.5L16 12.5l5 2v3a2 2 0 0 1-2 2C10.5 19.5 4.5 13.5 4.5 5a2 2 0 0 1 2-2Z"/></svg></span>
+          <div class="c-body">
+            <b><a href="tel:+2347032474543">0703 247 4543</a></b>
+            <small>Primary line</small>
+          </div>
+        </div>
+        <div class="contact-line">
+          <span class="c-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6.5 3h3l2 5-2.5 1.5a11 11 0 0 0 5.5 5.5L16 12.5l5 2v3a2 2 0 0 1-2 2C10.5 19.5 4.5 13.5 4.5 5a2 2 0 0 1 2-2Z"/></svg></span>
+          <div class="c-body">
+            <b><a href="tel:+2349133519898">0913 351 9898</a></b>
+            <small>Alternative line</small>
+          </div>
+        </div>
+        <div class="contact-line">
+          <span class="c-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 21s7-6.1 7-11.5A7 7 0 0 0 5 9.5C5 14.9 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.4"/></svg></span>
+          <div class="c-body">
+            <b>Suite 3D, Behind Old Govt House</b>
+            <small>Rayfield, Jos</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="contact-card reveal">
+        <p class="eyebrow">Quick Call</p>
+        <h3>Skip the scrolling —<br>talk to us directly.</h3>
+        <p>Tell us what's on today's list. We'll take it from there.</p>
+        <a href="tel:+2347032474543" class="btn btn-primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6.5 3h3l2 5-2.5 1.5a11 11 0 0 0 5.5 5.5L16 12.5l5 2v3a2 2 0 0 1-2 2C10.5 19.5 4.5 13.5 4.5 5a2 2 0 0 1 2-2Z"/></svg>
+          Call 0703 247 4543
+        </a>
+        <a href="https://wa.me/2347032474543" target="_blank" rel="noopener" class="btn btn-ghost">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.6L4 20l1-4.4A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8.5 10.5c.3 2.5 2.5 4.7 5 5"/></svg>
+          Chat on WhatsApp
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FOOTER ============ -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <a href="#top" class="brand">
+          <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+            <path d="M8 13c0-4.4 4.4-6.6 11-6.6s11 3 11 7.4-4.4 6.6-11 6.6" stroke="url(#brassGrad)" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <path d="M32 27c0 4.4-4.4 6.6-11 6.6S10 30.6 10 26.2s4.4-6.6 11-6.6" stroke="url(#brassGrad)" stroke-width="3" fill="none" stroke-linecap="round"/>
+          </svg>
+          <span class="brand-word"><b>Swift Ease</b><small>SOLUTIONS</small></span>
+        </a>
+        <p>Ease your day, we handle the rest. A concierge team in Rayfield, Jos handling the errands that eat your time.</p>
+      </div>
+
+      <div class="footer-col">
+        <h5>Services</h5>
+        <span>Personal Shopper</span>
+        <span>Cleaning Services</span>
+        <span>Interior &amp; Design</span>
+        <span>Deliveries</span>
+        <span>Laundry</span>
+      </div>
+
+      <div class="footer-col">
+        <h5>Contact</h5>
+        <a href="tel:+2347032474543">0703 247 4543</a>
+        <a href="tel:+2349133519898">0913 351 9898</a>
+        <span>Suite 3D, Behind Old Govt House, Rayfield, Jos</span>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>© 2026 Swift Ease Solutions. All rights reserved.</span>
+      <div class="footer-socials">
+        <a href="#" aria-label="Instagram">IG</a>
+        <a href="#" aria-label="Facebook">FB</a>
+        <a href="#" aria-label="WhatsApp">WA</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // navbar scroll state
+  const navbar = document.getElementById('navbar');
+  window.addEventListener('scroll', () => {
+    navbar.classList.toggle('scrolled', window.scrollY > 30);
+  }, { passive:true });
+
+  // mobile nav
+  const navToggle = document.getElementById('navToggle');
+  const navLinks = document.getElementById('navLinks');
+  navToggle.addEventListener('click', () => {
+    navToggle.classList.toggle('active');
+    navLinks.classList.toggle('open');
+  });
+  navLinks.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
+    navToggle.classList.remove('active');
+    navLinks.classList.remove('open');
+  }));
+
+  // generic reveal
+  const revealObserver = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold:.14, rootMargin:'0px 0px -60px 0px' });
+  document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+  // dispatch-board flap flip, staggered
+  const rows = document.querySelectorAll('[data-flap]');
+  const flapObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry, i) => {
+      if (entry.isIntersecting) {
+        const flap = entry.target.querySelector('.status-flap');
+        const idx = Array.from(rows).indexOf(entry.target);
+        setTimeout(() => flap.classList.add('is-flipped'), 220 * (idx % 5) + 260);
+        flapObserver.unobserve(entry.target);
+      }
+    });
+  }, { threshold:.5 });
+  rows.forEach(r => flapObserver.observe(r));
+
+  // smooth anchor scroll with offset
+  document.querySelectorAll('a[href^="#"]').forEach(a => {
+    a.addEventListener('click', function(e){
+      const targetId = this.getAttribute('href');
+      if (targetId.length < 2) return;
+      const target = document.querySelector(targetId);
+      if (target) {
+        e.preventDefault();
+        const top = target.getBoundingClientRect().top + window.pageYOffset - 84;
+        window.scrollTo({ top, behavior:'smooth' });
+      }
+    });
+  });
+</script>
+</body>
+</html>
